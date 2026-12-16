@@ -1,5 +1,5 @@
 // Admin Dashboard JavaScript
-const API_URL = "http://localhost:5000";
+const API_URL = "";
 const ADMIN_SESSION_KEY = "rice_admin_session";
 
 // Check if admin is logged in

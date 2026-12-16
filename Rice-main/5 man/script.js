@@ -3,7 +3,7 @@
 // Connects to backend API at localhost:5000
 // ============================================
 
-const API_URL = "http://localhost:5000";
+const API_URL = "";
 const SESSION_KEY = "rice_session";
 
 // ----- Session Helpers -----

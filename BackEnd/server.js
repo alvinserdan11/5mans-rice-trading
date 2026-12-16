@@ -1,6 +1,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
+const path = require("path");
 const bcrypt = require("bcryptjs");
 require("dotenv").config();
 
@@ -9,9 +10,11 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Serve static files from the public folder
+app.use(express.static(path.join(__dirname, "public")));
+
 // ===================== MONGOOSE SCHEMAS =====================
 
-// User Schema
 const userSchema = new mongoose.Schema({
     username: { type: String, required: true, unique: true },
     password: { type: String, required: true },
@@ -27,7 +30,6 @@ const userSchema = new mongoose.Schema({
     loginCount: { type: Number, default: 0 }
 });
 
-// Product Schema
 const productSchema = new mongoose.Schema({
     key: { type: String, required: true, unique: true },
     name: { type: String, required: true },
@@ -43,13 +45,12 @@ const productSchema = new mongoose.Schema({
     isActive: { type: Boolean, default: true }
 });
 
-// Inquiry Schema
 const inquirySchema = new mongoose.Schema({
     name: { type: String, required: true },
     email: { type: String, required: true },
     message: { type: String, required: true },
     product: { type: String, default: "" },
-    status: { type: String, default: "pending" }, // pending, replied, closed
+    status: { type: String, default: "pending" },
     createdAt: { type: Date, default: Date.now }
 });
 
@@ -59,11 +60,10 @@ const Inquiry = mongoose.model("Inquiry", inquirySchema);
 
 // ===================== CONNECT TO MONGODB =====================
 
-mongoose.connect(process.env.MONGO_URI || "mongodb://localhost:27017/rice_trading")
+mongoose.connect(process.env.MONGO_URI)
     .then(async () => {
         console.log("MongoDB Connected Successfully!");
 
-        // Seed default admin if not exists
         const adminExists = await User.findOne({ username: "admin" });
         if (!adminExists) {
             const hashedPassword = await bcrypt.hash("admin123", 10);
@@ -84,15 +84,12 @@ mongoose.connect(process.env.MONGO_URI || "mongodb://localhost:27017/rice_tradin
             console.log("Default admin created: username=admin, password=admin123");
         }
 
-        // Seed default products if none exist
         const productsExist = await Product.findOne();
         if (!productsExist) {
             await Product.insertMany([
                 {
-                    key: "jasmine",
-                    name: "Jasmine Rice",
-                    image: "images/jasmine.jpg",
-                    description: "Fragrant, soft, and slightly sticky when cooked. Ideal for daily meals and Asian cuisine. Known for its delicate floral aroma.",
+                    key: "jasmine", name: "Jasmine Rice", image: "images/jasmine.jpg",
+                    description: "Fragrant, soft, and slightly sticky when cooked. Ideal for daily meals and Asian cuisine.",
                     pricePerKilo: 55,
                     benefits: [
                         { icon: "ðŸŒ¸", text: "Subtle Floral Aroma" },
@@ -103,9 +100,7 @@ mongoose.connect(process.env.MONGO_URI || "mongodb://localhost:27017/rice_tradin
                     isActive: true
                 },
                 {
-                    key: "black",
-                    name: "Black Rice",
-                    image: "images/black.jpg",
+                    key: "black", name: "Black Rice", image: "images/black.jpg",
                     description: "A nutritious whole-grain rice with a rich nutty flavor, chewy texture, and a distinctive dark color.",
                     pricePerKilo: 80,
                     benefits: [
@@ -117,10 +112,8 @@ mongoose.connect(process.env.MONGO_URI || "mongodb://localhost:27017/rice_tradin
                     isActive: true
                 },
                 {
-                    key: "grain",
-                    name: "Grain Rice",
-                    image: "images/grain.jpg",
-                    description: "Wholesome grain rice with a natural taste and satisfying texture. Perfect for everyday family meals at an affordable price.",
+                    key: "grain", name: "Grain Rice", image: "images/grain.jpg",
+                    description: "Wholesome grain rice with a natural taste and satisfying texture. Perfect for everyday family meals.",
                     pricePerKilo: 42,
                     benefits: [
                         { icon: "ðŸŒ¾", text: "Natural Grain" },
@@ -131,9 +124,7 @@ mongoose.connect(process.env.MONGO_URI || "mongodb://localhost:27017/rice_tradin
                     isActive: true
                 },
                 {
-                    key: "glutinous",
-                    name: "Glutinous Rice",
-                    image: "images/glutinous.jpg",
+                    key: "glutinous", name: "Glutinous Rice", image: "images/glutinous.jpg",
                     description: "Sticky rice with a soft and chewy texture. Perfect for traditional Filipino delicacies, kakanin, and desserts.",
                     pricePerKilo: 75,
                     benefits: [
@@ -145,10 +136,8 @@ mongoose.connect(process.env.MONGO_URI || "mongodb://localhost:27017/rice_tradin
                     isActive: true
                 },
                 {
-                    key: "kuhako",
-                    name: "Kuhako Rice",
-                    image: "images/kuhako.jpg",
-                    description: "A versatile rice variety suitable for everyday meals and different cooking styles. Reliable quality for homes and businesses.",
+                    key: "kuhako", name: "Kuhako Rice", image: "images/kuhako.jpg",
+                    description: "A versatile rice variety suitable for everyday meals and different cooking styles.",
                     pricePerKilo: 75,
                     benefits: [
                         { icon: "ðŸŒ±", text: "Quality Grains" },
@@ -194,11 +183,10 @@ const requireAdmin = (req, res, next) => {
 
 // ===================== PUBLIC ROUTES =====================
 
-app.get("/", (req, res) => {
-    res.send("5man's Rice Trading Backend is Running!");
+app.get("/api", (req, res) => {
+    res.send("5man's Rice Trading API is Running!");
 });
 
-// Get all active products
 app.get("/api/products", async (req, res) => {
     try {
         const products = await Product.find({ isActive: true });
@@ -208,7 +196,6 @@ app.get("/api/products", async (req, res) => {
     }
 });
 
-// Get single product
 app.get("/api/products/:key", async (req, res) => {
     try {
         const product = await Product.findOne({ key: req.params.key });
@@ -219,7 +206,6 @@ app.get("/api/products/:key", async (req, res) => {
     }
 });
 
-// Submit contact/inquiry form
 app.post("/api/inquiries", async (req, res) => {
     try {
         const { name, email, message, product } = req.body;
@@ -233,7 +219,6 @@ app.post("/api/inquiries", async (req, res) => {
     }
 });
 
-// User Signup
 app.post("/api/auth/signup", async (req, res) => {
     try {
         const { username, password } = req.body;
@@ -245,7 +230,7 @@ app.post("/api/auth/signup", async (req, res) => {
             return res.status(409).json({ message: "Username already taken" });
         }
         const hashedPassword = await bcrypt.hash(password, 10);
-        const user = await User.create({
+        await User.create({
             username,
             password: hashedPassword,
             isAdmin: false,
@@ -257,7 +242,6 @@ app.post("/api/auth/signup", async (req, res) => {
     }
 });
 
-// User Login
 app.post("/api/auth/login", async (req, res) => {
     try {
         const { username, password } = req.body;
@@ -290,7 +274,6 @@ app.post("/api/auth/login", async (req, res) => {
     }
 });
 
-// Update user profile
 app.put("/api/users/:username/profile", async (req, res) => {
     try {
         const { profile } = req.body;
@@ -308,7 +291,6 @@ app.put("/api/users/:username/profile", async (req, res) => {
 
 // ===================== ADMIN ROUTES =====================
 
-// Admin Login Check
 app.post("/api/admin/login", authenticate, requireAdmin, (req, res) => {
     res.json({
         message: "Admin login successful",
@@ -320,7 +302,6 @@ app.post("/api/admin/login", authenticate, requireAdmin, (req, res) => {
     });
 });
 
-// Get Dashboard Stats
 app.post("/api/admin/stats", authenticate, requireAdmin, async (req, res) => {
     try {
         const totalUsers = await User.countDocuments({ isAdmin: false });
@@ -343,7 +324,6 @@ app.post("/api/admin/stats", authenticate, requireAdmin, async (req, res) => {
     }
 });
 
-// Get all users
 app.post("/api/admin/users", authenticate, requireAdmin, async (req, res) => {
     try {
         const users = await User.find({ isAdmin: false }).select("-password").sort({ createdAt: -1 });
@@ -353,7 +333,6 @@ app.post("/api/admin/users", authenticate, requireAdmin, async (req, res) => {
     }
 });
 
-// Get all inquiries
 app.post("/api/admin/inquiries", authenticate, requireAdmin, async (req, res) => {
     try {
         const inquiries = await Inquiry.find().sort({ createdAt: -1 });
@@ -363,7 +342,6 @@ app.post("/api/admin/inquiries", authenticate, requireAdmin, async (req, res) =>
     }
 });
 
-// Update inquiry status
 app.put("/api/admin/inquiries/:id", authenticate, requireAdmin, async (req, res) => {
     try {
         const { status } = req.body;
@@ -375,7 +353,6 @@ app.put("/api/admin/inquiries/:id", authenticate, requireAdmin, async (req, res)
     }
 });
 
-// Delete inquiry
 app.delete("/api/admin/inquiries/:id", authenticate, requireAdmin, async (req, res) => {
     try {
         await Inquiry.findByIdAndDelete(req.params.id);
@@ -385,7 +362,6 @@ app.delete("/api/admin/inquiries/:id", authenticate, requireAdmin, async (req, r
     }
 });
 
-// Get all products (admin)
 app.post("/api/admin/products", authenticate, requireAdmin, async (req, res) => {
     try {
         const products = await Product.find().sort({ key: 1 });
@@ -395,7 +371,6 @@ app.post("/api/admin/products", authenticate, requireAdmin, async (req, res) => 
     }
 });
 
-// Create product
 app.post("/api/admin/products", authenticate, requireAdmin, async (req, res) => {
     try {
         const product = await Product.create(req.body);
@@ -405,7 +380,6 @@ app.post("/api/admin/products", authenticate, requireAdmin, async (req, res) => 
     }
 });
 
-// Update product
 app.put("/api/admin/products/:key", authenticate, requireAdmin, async (req, res) => {
     try {
         const product = await Product.findOneAndUpdate({ key: req.params.key }, req.body, { new: true });
@@ -416,7 +390,6 @@ app.put("/api/admin/products/:key", authenticate, requireAdmin, async (req, res)
     }
 });
 
-// Delete product
 app.delete("/api/admin/products/:key", authenticate, requireAdmin, async (req, res) => {
     try {
         await Product.findOneAndDelete({ key: req.params.key });
@@ -426,7 +399,6 @@ app.delete("/api/admin/products/:key", authenticate, requireAdmin, async (req, r
     }
 });
 
-// Delete user
 app.delete("/api/admin/users/:username", authenticate, requireAdmin, async (req, res) => {
     try {
         await User.findOneAndDelete({ username: req.params.username });
@@ -440,5 +412,5 @@ app.delete("/api/admin/users/:username", authenticate, requireAdmin, async (req,
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
+    console.log(`Server running on port ${PORT}`);
 });
